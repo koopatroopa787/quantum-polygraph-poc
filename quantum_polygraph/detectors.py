@@ -135,7 +135,7 @@ def markov_predictability_lift(bits: np.ndarray, train_split: float = 0.5) -> fl
     return float(accuracy - 0.5)
 
 
-def nist_rct_baseline(bits: np.ndarray, cutoff: int = 20) -> bool:
+def nist_rct_baseline(bits: np.ndarray, cutoff: int = 21) -> bool:
     """Return whether a run reaches ``cutoff`` equal consecutive bits (NIST SP 800-90B §4.4.1)."""
     values = _as_bits(bits)
     cutoff = _validate_positive_int(cutoff, "cutoff", minimum=1)
@@ -200,7 +200,7 @@ class StreamingAuditor:
     def __init__(
         self,
         *,
-        rct_cutoff: int = 20,
+        rct_cutoff: int = 21,
         apt_cutoff: int = 589,
         apt_window: int = 1024,
         cusum_p_alt: float = 0.56,

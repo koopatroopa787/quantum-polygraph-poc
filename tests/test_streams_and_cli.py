@@ -27,7 +27,7 @@ def test_degrading_stream_honors_exact_transition_stickiness():
 
     assert 0.48 <= pre_repeat <= 0.52
     assert 0.56 <= post_repeat <= 0.60
-    # Subtle 58% Markov stickiness should not trip passive 20-bit RCT.
+    # Subtle 58% Markov stickiness should not trip passive 21-bit RCT.
     assert not nist_rct_baseline(bits)
 
     strictly_alternating = degrading_qrng_bits(200, drift_start=0, stickiness=0.0, seed=1)

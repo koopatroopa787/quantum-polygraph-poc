@@ -48,6 +48,9 @@ def test_nist_rct_cutoff_one_and_exact_boundary():
     run_20 = np.concatenate([np.zeros(20, dtype=np.uint8), np.ones(5, dtype=np.uint8)])
     assert not nist_rct_baseline(run_19, cutoff=20)
     assert nist_rct_baseline(run_20, cutoff=20)
+    # SP 800-90B: C = 1 + 20 / H = 21 for one-bit samples at alpha = 2^-20.
+    assert not nist_rct_baseline(run_20)
+    assert nist_rct_baseline(np.zeros(21, dtype=np.uint8))
 
 
 def test_nist_apt_baseline_window_and_trailing_partial_window():

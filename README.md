@@ -2,10 +2,10 @@
 
 An early proof-of-concept Python harness for auditing raw, unconditioned binary bitstreams from quantum and physical random number generators (QRNGs/TRNGs).
 
-Standard continuous health tests in NIST SP 800-90B (§4.4) are built to catch catastrophic stuck-at runs (Repetition Count Test, RCT) and gross local frequency shifts (Adaptive Proportion Test, APT). Subtle temporal correlations—such as detector afterpulsing stickiness or dead-time alternation—can leave marginal bit frequencies near 50/50 and run lengths below the RCT cutoff while making successive bits predictable.
+Standard continuous health tests in NIST SP 800-90B (§4.4) are built to catch catastrophic stuck-at runs (Repetition Count Test, RCT) and gross local frequency shifts (Adaptive Proportion Test, APT). Subtle temporal correlations, such as detector afterpulsing stickiness or dead-time alternation, can leave marginal bit frequencies near 50/50 and run lengths below the RCT cutoff while making successive bits predictable.
 
 This repository compares passive SP 800-90B baselines against sequential change detectors:
-- **`nist_rct_baseline`** and **`nist_apt_baseline`**: NIST SP 800-90B §4.4.1 RCT (`C = 20`) and §4.4.2 binary APT (`W = 1024, C = 589` at `H = 1.0, alpha = 2^-20`).
+- **`nist_rct_baseline`** and **`nist_apt_baseline`**: NIST SP 800-90B §4.4.1 RCT (`C = 21`) and §4.4.2 binary APT (`W = 1024, C = 589` at `H = 1.0, alpha = 2^-20`).
 - **`bayesian_cusum_detector`**: Page's one-sided log-likelihood-ratio CUSUM on bit transitions (`X_t == X_{t-1}`) against a point repetition alternative (`p_alt = 0.56`, `threshold = 14.0`, calibrated near `-ln(2^-20)`).
 - **`shiryaev_roberts_markov_detector`**: A Bayesian mixture Shiryaev-Roberts e-detector over a `Beta(2, 2) x Beta(2, 2)` grid of first-order Markov transition probabilities `(P(1|0), P(1|1))` (`arl_target = 5,000,000`). Under the fair i.i.d. null, `R_t - t` is an exact martingale (`E_0[tau] >= arl_target`), catching positive stickiness, negative alternation, and marginal DC bias without tuning a point alternative.
 - **`markov_predictability_lift`**: Held-out first-order Markov prediction accuracy minus the 50% fair-bit baseline.
