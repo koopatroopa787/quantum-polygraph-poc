@@ -74,3 +74,57 @@ def biased_qrng_bits(
     if drift_start < n_bits:
         bits[drift_start:] = rng.random(n_bits - drift_start) < p_one
     return bits
+
+
+def alternating_qrng_bits(
+    n_bits: int,
+    drift_start: int,
+    alternation: float = 0.58,
+    seed: int = 42,
+) -> np.ndarray:
+    """Return fair bits before drift, then anti-correlated bits flipping with probability ``alternation``."""
+    alternation = _validate_prob(alternation, "alternation")
+    return degrading_qrng_bits(
+        n_bits=n_bits,
+        drift_start=drift_start,
+        stickiness=1.0 - alternation,
+        seed=seed,
+    )
+
+
+def bits_from_bytes(
+    data: bytes | bytearray | memoryview,
+    max_bits: int | None = None,
+) -> np.ndarray:
+    """Unpack raw bytes (MSB-first per byte) into a 1D ``uint8`` array of 0 and 1."""
+    if not isinstance(data, (bytes, bytearray, memoryview)):
+        raise TypeError("data must be bytes, bytearray, or memoryview")
+    view = memoryview(data)
+    if max_bits is not None:
+        max_bits = _validate_int(max_bits, "max_bits", minimum=0)
+        if max_bits == 0 or len(view) == 0:
+            return np.empty(0, dtype=np.uint8)
+        n_bytes = min(len(view), (max_bits + 7) // 8)
+        unpacked = np.unpackbits(np.frombuffer(view[:n_bytes], dtype=np.uint8))
+        return unpacked[:max_bits]
+    if len(view) == 0:
+        return np.empty(0, dtype=np.uint8)
+    return np.unpackbits(np.frombuffer(view, dtype=np.uint8))
+
+
+def read_bitstream_file(
+    path: str | os.PathLike[str],
+    max_bits: int | None = None,
+) -> np.ndarray:
+    """Read raw binary noise bytes from ``path`` and unpack into 0/1 bits."""
+    if max_bits is not None:
+        max_bits = _validate_int(max_bits, "max_bits", minimum=0)
+        if max_bits == 0:
+            return np.empty(0, dtype=np.uint8)
+        n_bytes = (max_bits + 7) // 8
+        with open(path, "rb") as handle:
+            raw = handle.read(n_bytes)
+        return bits_from_bytes(raw, max_bits=max_bits)
+    with open(path, "rb") as handle:
+        raw = handle.read()
+    return bits_from_bytes(raw)
