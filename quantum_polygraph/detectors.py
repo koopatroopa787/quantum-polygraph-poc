@@ -53,13 +53,13 @@ def _markov_prior_grid(grid_size: int) -> tuple[np.ndarray, np.ndarray]:
 def bayesian_cusum_detector(
     bits: np.ndarray,
     p_alt: float = 0.56,
-    threshold: float = 10.0,
+    threshold: float = 14.0,
 ) -> tuple[int | None, np.ndarray]:
     """Detect excess bit-to-bit repetition with Page's one-sided log-likelihood CUSUM.
 
     The null transition probability is 0.5. Under the point alternative, a transition
-    repeats with probability ``p_alt``. The trajectory has one score per input
-    bit; the initial score is zero and each later score includes that transition.
+    repeats with probability ``p_alt``. Default ``threshold=14.0`` matches the
+    ``-ln(2^-20) ≈ 13.86`` false-alarm scale of NIST SP 800-90B §4.4.
     """
     values = _as_bits(bits)
     if isinstance(p_alt, bool) or not math.isfinite(p_alt) or not 0.5 < p_alt < 1.0:
@@ -84,7 +84,7 @@ def bayesian_cusum_detector(
 
 def shiryaev_roberts_markov_detector(
     bits: np.ndarray,
-    arl_target: float = 2_000_000.0,
+    arl_target: float = 5_000_000.0,
     grid_size: int = 11,
 ) -> tuple[int | None, np.ndarray]:
     """Detect Markov correlation or DC bias with a Bayesian mixture Shiryaev-Roberts e-detector.
@@ -204,8 +204,8 @@ class StreamingAuditor:
         apt_cutoff: int = 589,
         apt_window: int = 1024,
         cusum_p_alt: float = 0.56,
-        cusum_threshold: float = 10.0,
-        arl_target: float = 2_000_000.0,
+        cusum_threshold: float = 14.0,
+        arl_target: float = 5_000_000.0,
         grid_size: int = 11,
     ) -> None:
         self.rct_cutoff = _validate_positive_int(rct_cutoff, "rct_cutoff", minimum=1)

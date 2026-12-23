@@ -32,8 +32,8 @@ from .streams import (
 
 N_BITS = 20_000
 DRIFT_START = 10_000
-THRESHOLD = 10.0
-ARL_TARGET = 2_000_000.0
+THRESHOLD = 14.0
+ARL_TARGET = 5_000_000.0
 DEFAULT_PLOT_PATH = Path(__file__).resolve().parent.parent / "assets" / "drift_detection.png"
 
 

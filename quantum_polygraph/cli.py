@@ -76,7 +76,7 @@ def build_parser() -> argparse.ArgumentParser:
     audit = subparsers.add_parser("audit", help="Audit a raw binary capture file.")
     audit.add_argument("path", type=Path, help="Path to raw binary bitstream file.")
     audit.add_argument("--max-bits", type=int, default=None, help="Optional cap on bits read.")
-    audit.add_argument("--arl-target", type=float, default=2_000_000.0, help="Target H0 ARL for Markov e-detector.")
+    audit.add_argument("--arl-target", type=float, default=5_000_000.0, help="Target H0 ARL for Markov e-detector.")
     audit.add_argument("--json", action="store_true", help="Emit JSON output.")
 
     return parser
