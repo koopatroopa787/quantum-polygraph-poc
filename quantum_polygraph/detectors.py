@@ -1,11 +1,17 @@
 """Sequential and lightweight baseline tests for binary entropy streams."""
 
+import math
+
 import numpy as np
 
 
 def _as_bits(bits: np.ndarray) -> np.ndarray:
     values = np.asarray(bits)
-    if values.ndim != 1 or np.any((values != 0) & (values != 1)):
+    if values.ndim != 1 or values.dtype.kind not in ("b", "i", "u", "f"):
+        raise ValueError("bits must be a one-dimensional array containing only 0 and 1")
+    if values.dtype.kind == "f" and not np.all(np.isfinite(values)):
+        raise ValueError("bits must be a one-dimensional array containing only 0 and 1")
+    if np.any((values != 0) & (values != 1)):
         raise ValueError("bits must be a one-dimensional array containing only 0 and 1")
     return values.astype(np.uint8, copy=False)
 
@@ -15,17 +21,17 @@ def bayesian_cusum_detector(
     p_alt: float = 0.56,
     threshold: float = 10.0,
 ) -> tuple[int | None, np.ndarray]:
-    """Detect excess bit-to-bit repetition with a one-sided log-likelihood CUSUM.
+    """Detect excess bit-to-bit repetition with Page's one-sided log-likelihood CUSUM.
 
-    The null transition probability is 0.5. Under the alternative, a transition
+    The null transition probability is 0.5. Under the point alternative, a transition
     repeats with probability ``p_alt``. The trajectory has one score per input
     bit; the initial score is zero and each later score includes that transition.
     """
     values = _as_bits(bits)
-    if not 0.5 < p_alt < 1.0:
+    if isinstance(p_alt, bool) or not math.isfinite(p_alt) or not 0.5 < p_alt < 1.0:
         raise ValueError("p_alt must be between 0.5 and 1")
-    if threshold <= 0:
-        raise ValueError("threshold must be positive")
+    if isinstance(threshold, bool) or not math.isfinite(threshold) or threshold <= 0:
+        raise ValueError("threshold must be a finite positive number")
     scores = np.zeros(values.size, dtype=float)
     if values.size < 2:
         return None, scores
@@ -45,7 +51,7 @@ def bayesian_cusum_detector(
 def markov_predictability_lift(bits: np.ndarray, train_split: float = 0.5) -> float:
     """Return held-out first-order Markov accuracy minus the 50% chance rate."""
     values = _as_bits(bits)
-    if not 0.0 < train_split < 1.0:
+    if isinstance(train_split, bool) or not math.isfinite(train_split) or not 0.0 < train_split < 1.0:
         raise ValueError("train_split must be between 0 and 1")
     split = int(values.size * train_split)
     if split < 2 or split >= values.size:
@@ -64,16 +70,15 @@ def markov_predictability_lift(bits: np.ndarray, train_split: float = 0.5) -> fl
 
 
 def nist_rct_baseline(bits: np.ndarray, cutoff: int = 20) -> bool:
-    """Return whether a run reaches ``cutoff`` equal consecutive bits."""
+    """Return whether a run reaches ``cutoff`` equal consecutive bits (NIST SP 800-90B §4.4.1)."""
     values = _as_bits(bits)
+    if isinstance(cutoff, bool) or not isinstance(cutoff, (int, np.integer)):
+        raise TypeError("cutoff must be an integer")
     if cutoff < 1:
         raise ValueError("cutoff must be at least 1")
     if values.size < cutoff:
         return False
-    run_lengths = np.ones(values.size, dtype=np.int64)
-    for index in range(1, values.size):
-        if values[index] == values[index - 1]:
-            run_lengths[index] = run_lengths[index - 1] + 1
-            if run_lengths[index] >= cutoff:
-                return True
-    return False
+    changes = np.flatnonzero(values[1:] != values[:-1]) + 1
+    starts = np.concatenate(([0], changes))
+    ends = np.concatenate((changes, [values.size]))
+    return bool(np.any(ends - starts >= cutoff))
